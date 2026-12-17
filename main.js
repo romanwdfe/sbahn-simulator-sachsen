@@ -560,6 +560,224 @@ function createStation(station, index) {
 
 stations.forEach(createStation);
 
+ // ==========================================
+ // PHASE 3 - NPC FAHRGÄSTE
+ // ==========================================
+
+const passengers = [];
+
+const clothingColors = [
+  0x2455a4,
+  0x222222,
+  0x9b3434,
+  0x37805a,
+  0x7955a4,
+  0xb68b42,
+  0xeeeeee
+];
+
+const skinColors = [
+  0xf0c6a0,
+  0xc98e65,
+  0x986344,
+  0x70452f
+];
+
+function createNPC(x, z, stationIndex) {
+  const npc = new THREE.Group();
+
+  const clothes = new THREE.MeshStandardMaterial({
+    color: clothingColors[
+      Math.floor(Math.random() * clothingColors.length)
+    ]
+  });
+
+  const skin = new THREE.MeshStandardMaterial({
+    color: skinColors[
+      Math.floor(Math.random() * skinColors.length)
+    ]
+  });
+
+  const hair = new THREE.MeshStandardMaterial({
+    color: 0x30251e
+  });
+
+  function bodyPart(geometry, material, px, py, pz) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(px, py, pz);
+    npc.add(mesh);
+    return mesh;
+  }
+
+  // Beine
+  const leftLeg = bodyPart(
+    new THREE.CylinderGeometry(0.11, 0.1, 0.65, 8),
+    mat.dark,
+    -0.13, 0.35, 0
+  );
+
+  const rightLeg = bodyPart(
+    new THREE.CylinderGeometry(0.11, 0.1, 0.65, 8),
+    mat.dark,
+    0.13, 0.35, 0
+  );
+
+  // Schuhe
+  bodyPart(
+    new THREE.BoxGeometry(0.2, 0.12, 0.32),
+    mat.dark,
+    -0.13, 0.04, 0.08
+  );
+
+  bodyPart(
+    new THREE.BoxGeometry(0.2, 0.12, 0.32),
+    mat.dark,
+    0.13, 0.04, 0.08
+  );
+
+  // Oberkörper
+  bodyPart(
+    new THREE.CylinderGeometry(0.25, 0.3, 0.85, 10),
+    clothes,
+    0, 1.05, 0
+  );
+
+  // Arme
+  const leftArm = bodyPart(
+    new THREE.CylinderGeometry(0.085, 0.09, 0.7, 8),
+    clothes,
+    -0.32, 1.05, 0
+  );
+
+  const rightArm = bodyPart(
+    new THREE.CylinderGeometry(0.085, 0.09, 0.7, 8),
+    clothes,
+    0.32, 1.05, 0
+  );
+
+  // Hände
+  bodyPart(
+    new THREE.SphereGeometry(0.1, 8, 8),
+    skin,
+    -0.32, 0.68, 0
+  );
+
+  bodyPart(
+    new THREE.SphereGeometry(0.1, 8, 8),
+    skin,
+    0.32, 0.68, 0
+  );
+
+  // Kopf
+  bodyPart(
+    new THREE.SphereGeometry(0.23, 12, 12),
+    skin,
+    0, 1.72, 0
+  );
+
+  // Haare
+  bodyPart(
+    new THREE.SphereGeometry(0.235, 10, 8, 0, Math.PI * 2, 0, 1.4),
+    hair,
+    0, 1.82, 0
+  );
+
+  npc.position.set(x, 0.5, z);
+
+  scene.add(npc);
+
+  passengers.push({
+    group: npc,
+    stationIndex,
+    state: "waiting",
+    target: null,
+    leftLeg,
+    rightLeg,
+    leftArm,
+    rightArm,
+    walkTime: Math.random() * 5
+  });
+}
+
+// ---------- FAHRGÄSTE AN ALLEN BAHNHÖFEN ----------
+
+stations.forEach((station, stationIndex) => {
+  const amount = station.type === "main" ? 9 : 5;
+
+  for (let i = 0; i < amount; i++) {
+    const x = 2.8 + Math.random() * 2.8;
+    const z = station.z + (Math.random() - 0.5) * 28;
+
+    createNPC(x, z, stationIndex);
+  }
+});
+
+// ---------- NPC BEWEGUNG ----------
+
+function updatePassengers(delta) {
+  passengers.forEach((passenger) => {
+    const station = stations[passenger.stationIndex];
+
+    if (passenger.state === "waiting") {
+      const distance = Math.abs(
+        train.position.z - station.z
+      );
+
+      // Nur einsteigen, wenn der Zug am Bahnhof steht
+      if (distance < 12 && speed < 1.5) {
+        const doorOffsets = [-5.5, -2.7, 2.7, 5.5];
+
+        const offset = doorOffsets[
+          passenger.stationIndex % doorOffsets.length
+        ];
+
+        passenger.target = new THREE.Vector3(
+          1.95,
+          0.5,
+          train.position.z + offset
+        );
+
+        passenger.state = "boarding";
+      }
+    }
+
+    if (passenger.state === "boarding") {
+      const target = passenger.target;
+      const position = passenger.group.position;
+
+      const dx = target.x - position.x;
+      const dz = target.z - position.z;
+
+      const distance = Math.sqrt(dx * dx + dz * dz);
+
+      if (distance < 0.35) {
+        passenger.group.visible = false;
+        passenger.state = "boarded";
+        return;
+      }
+
+      const step = Math.min(1, delta * 1.4 / Math.max(distance, 0.001));
+
+      position.x += dx * step;
+      position.z += dz * step;
+
+      // NPC schaut in Laufrichtung
+      passenger.group.rotation.y = Math.atan2(dx, dz);
+
+      // Laufanimation
+      passenger.walkTime += delta * 8;
+
+      const swing = Math.sin(passenger.walkTime) * 0.45;
+
+      passenger.leftLeg.rotation.x = swing;
+      passenger.rightLeg.rotation.x = -swing;
+
+      passenger.leftArm.rotation.x = -swing;
+      passenger.rightArm.rotation.x = swing;
+    }
+  });
+}
+
   // Bahnsteig
   box(group, 4, 0.25, 0, 5, 0.5, 36, mat.platform);
 
