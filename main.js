@@ -906,7 +906,6 @@ function updatePassengers(delta) {
   group.add(sign);
   scene.add(group);
 
-
 stations.forEach(createStation);
 
 // ---------- KAMERA ----------
