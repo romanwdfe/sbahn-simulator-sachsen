@@ -224,22 +224,341 @@ for (let z = 70; z > -1280; z -= 22) {
 
 // ---------- BAHNHÖFE ----------
 
+// ==========================================
+// PHASE 2 - REALISTISCHERE BAHNHÖFE
+// ==========================================
+
 const stations = [
-  { name: "Zwickau (Sachs) Hbf", z: 0 },
-  { name: "Werdau", z: -130 },
-  { name: "Crimmitschau", z: -260 },
-  { name: "Gößnitz", z: -390 },
-  { name: "Altenburg", z: -520 },
-  { name: "Böhlen", z: -650 },
-  { name: "Markkleeberg", z: -780 },
-  { name: "Leipzig-Connewitz", z: -910 },
-  { name: "Leipzig MDR", z: -1040 },
-  { name: "Leipzig Hbf", z: -1170 }
+  { name: "Zwickau (Sachs) Hbf", z: 0, type: "main" },
+  { name: "Werdau", z: -130, type: "normal" },
+  { name: "Crimmitschau", z: -260, type: "normal" },
+  { name: "Gößnitz", z: -390, type: "normal" },
+  { name: "Altenburg", z: -520, type: "main" },
+  { name: "Böhlen", z: -650, type: "normal" },
+  { name: "Markkleeberg", z: -780, type: "normal" },
+  { name: "Leipzig-Connewitz", z: -910, type: "normal" },
+  { name: "Leipzig MDR", z: -1040, type: "normal" },
+  { name: "Leipzig Hbf", z: -1170, type: "main" }
 ];
 
-function createStation(station) {
+// ---------- SCHILDER ERSTELLEN ----------
+
+function createStationSign(text, width = 512, height = 128) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#12334c";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 34px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, width / 2, height / 2);
+
+  const texture = new THREE.CanvasTexture(canvas);
+
+  return new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture })
+  );
+}
+
+// ---------- BANK ----------
+
+function createBench(parent, x, z) {
+  const wood = new THREE.MeshStandardMaterial({
+    color: 0x80552f
+  });
+
+  box(parent, x, 0.75, z, 2, 0.12, 0.55, wood);
+  box(parent, x, 1.15, z + 0.22, 2, 0.8, 0.12, wood);
+
+  for (const side of [-0.75, 0.75]) {
+    box(parent, x + side, 0.38, z, 0.12, 0.75, 0.12, mat.dark);
+  }
+}
+
+// ---------- LAMPEN ----------
+
+function createPlatformLamp(parent, x, z) {
+  const pole = new THREE.MeshStandardMaterial({
+    color: 0x404a53
+  });
+
+  const bulb = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xffe7a5,
+    emissiveIntensity: 2
+  });
+
+  box(parent, x, 2.6, z, 0.13, 5.2, 0.13, pole);
+  box(parent, x, 5.2, z, 1.3, 0.12, 0.3, pole);
+  box(parent, x, 5.05, z, 0.9, 0.15, 0.22, bulb);
+}
+
+// ---------- WARTEHÄUSCHEN ----------
+
+function createShelter(parent, x, z) {
+  const roof = new THREE.MeshStandardMaterial({
+    color: 0x344c60,
+    metalness: 0.3
+  });
+
+  box(parent, x, 2.5, z, 5, 0.18, 5, roof);
+
+  for (const dx of [-2.3, 2.3]) {
+    for (const dz of [-2.3, 2.3]) {
+      box(parent, x + dx, 1.25, z + dz, 0.12, 2.5, 0.12, mat.dark);
+    }
+  }
+
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x8dbbd0,
+    transparent: true,
+    opacity: 0.4
+  });
+
+  box(parent, x, 1.3, z - 2.25, 4.5, 2, 0.06, glass);
+  createBench(parent, x, z);
+}
+
+// ---------- ANZEIGEN ----------
+
+function createDepartureBoard(parent, x, z, stationName) {
+  box(parent, x, 3.3, z, 2.4, 1.3, 0.16, mat.dark);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#101c28";
+  ctx.fillRect(0, 0, 512, 256);
+
+  ctx.fillStyle = "#63d6ff";
+  ctx.font = "bold 34px Arial";
+  ctx.fillText("ABFAHRT", 25, 50);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 27px Arial";
+  ctx.fillText("S5  Leipzig Hbf", 25, 110);
+
+  ctx.fillStyle = "#ffd76a";
+  ctx.font = "25px Arial";
+  ctx.fillText("Nächster Zug", 25, 165);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "22px Arial";
+  ctx.fillText(stationName, 25, 215);
+
+  const texture = new THREE.CanvasTexture(canvas);
+
+  const display = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.2, 1.1),
+    new THREE.MeshBasicMaterial({ map: texture })
+  );
+
+  display.position.set(x, 3.3, z - 0.1);
+  parent.add(display);
+}
+
+// ---------- BAHNHOFSGEBÄUDE ----------
+
+function createStationBuilding(parent, x, z, mainStation) {
+  const width = mainStation ? 13 : 9;
+  const depth = mainStation ? 9 : 6;
+
+  const buildingMaterial = new THREE.MeshStandardMaterial({
+    color: mainStation ? 0xb9c2c8 : 0xc6c8c4
+  });
+
+  const building = box(
+    parent,
+    x,
+    2.5,
+    z,
+    width,
+    5,
+    depth,
+    buildingMaterial
+  );
+
+  // Dach
+  box(
+    parent,
+    x,
+    5.1,
+    z,
+    width + 0.6,
+    0.3,
+    depth + 0.6,
+    mat.dark
+  );
+
+  // Fensterfront
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x416e89,
+    metalness: 0.3,
+    roughness: 0.2
+  });
+
+  box(
+    parent,
+    x,
+    2.8,
+    z - depth / 2 - 0.03,
+    width - 1,
+    2.2,
+    0.08,
+    glass
+  );
+
+  // Eingang
+  box(
+    parent,
+    x,
+    1.2,
+    z - depth / 2 - 0.08,
+    1.5,
+    2.4,
+    0.12,
+    mat.dark
+  );
+
+  return building;
+}
+
+// ---------- KOMPLETTER BAHNHOF ----------
+
+function createStation(station, index) {
   const group = new THREE.Group();
   group.position.z = station.z;
+
+  const mainStation = station.type === "main";
+
+  // Bahnsteig
+  box(
+    group,
+    4,
+    0.25,
+    0,
+    5,
+    0.5,
+    38,
+    mat.platform
+  );
+
+  // Bahnsteigkante
+  box(
+    group,
+    1.65,
+    0.52,
+    0,
+    0.15,
+    0.08,
+    37,
+    mat.yellow
+  );
+
+  // Pflasterfelder
+  for (let z = -17; z <= 17; z += 4) {
+    box(
+      group,
+      4,
+      0.515,
+      z,
+      4.8,
+      0.015,
+      0.035,
+      mat.dark
+    );
+  }
+
+  // Bahnsteigdach
+  box(
+    group,
+    4,
+    5,
+    0,
+    6,
+    0.22,
+    mainStation ? 30 : 23,
+    mat.white
+  );
+
+  // Dachstützen
+  for (const z of [-12, -6, 0, 6, 12]) {
+    box(
+      group,
+      4,
+      2.6,
+      z,
+      0.18,
+      5,
+      0.18,
+      mat.dark
+    );
+  }
+
+  // Wartehäuschen
+  createShelter(group, 4, 7);
+
+  // Bänke
+  createBench(group, 4, -10);
+  createBench(group, 4, 15);
+
+  // Lampen
+  createPlatformLamp(group, 6, -16);
+  createPlatformLamp(group, 6, 0);
+  createPlatformLamp(group, 6, 16);
+
+  // Stationsname
+  const sign = createStationSign(station.name);
+  sign.position.set(4, 7, -15);
+  sign.scale.set(12, 3, 1);
+  group.add(sign);
+
+  // Abfahrtstafel
+  createDepartureBoard(group, 4, -3, station.name);
+
+  // Bahnhofsgebäude
+  createStationBuilding(
+    group,
+    14,
+    0,
+    mainStation
+  );
+
+  // Zusätzliche Beschilderung
+  const directionSign = createStationSign(
+    "S5  Richtung Leipzig Hbf"
+  );
+
+  directionSign.position.set(4, 4, 18);
+  directionSign.scale.set(9, 1.5, 1);
+  group.add(directionSign);
+
+  // Bahnhofsschild an der Gebäudefront
+  const buildingSign = createStationSign(station.name);
+  buildingSign.position.set(14, 5.8, -3.2);
+  buildingSign.scale.set(8, 1.8, 1);
+  group.add(buildingSign);
+
+  // Bahnhof individuell etwas beleuchten
+  if (mainStation) {
+    const light = new THREE.PointLight(0xffe4ad, 12, 25);
+    light.position.set(4, 5, 0);
+    group.add(light);
+  }
+
+  scene.add(group);
+}
+
+stations.forEach(createStation);
 
   // Bahnsteig
   box(group, 4, 0.25, 0, 5, 0.5, 36, mat.platform);
