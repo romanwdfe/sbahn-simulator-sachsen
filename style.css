@@ -1,0 +1,224 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #101923;
+  color: white;
+  overflow: hidden;
+}
+
+#game {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 20px 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(#07111de8, transparent);
+  z-index: 2;
+}
+
+.brand {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.brand span {
+  color: #43b9ff;
+}
+
+.line {
+  font-size: 13px;
+  font-weight: bold;
+  color: #c5eaff;
+}
+
+#hud {
+  position: absolute;
+  top: 85px;
+  left: 20px;
+  display: flex;
+  gap: 10px;
+  z-index: 2;
+}
+
+.hud-card {
+  background: #091827dc;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  padding: 13px 17px;
+  min-width: 135px;
+  backdrop-filter: blur(8px);
+}
+
+.hud-card small {
+  display: block;
+  color: #9fb6c9;
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+
+.hud-card div {
+  font-size: 29px;
+  font-weight: bold;
+}
+
+.hud-card div small {
+  display: inline;
+  font-size: 12px;
+}
+
+.hud-card strong {
+  font-size: 13px;
+}
+
+#message {
+  position: absolute;
+  top: 175px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #071827d9;
+  border: 1px solid #ffffff30;
+  border-radius: 20px;
+  padding: 10px 20px;
+  font-size: 13px;
+  z-index: 2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#bottom {
+  position: absolute;
+  bottom: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  z-index: 3;
+}
+
+button {
+  border: 1px solid #ffffff45;
+  background: #102b42e8;
+  color: white;
+  padding: 15px 23px;
+  border-radius: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover {
+  background: #23618b;
+}
+
+#driveBtn {
+  background: #087cbd;
+}
+
+#brakeBtn {
+  background: #a52c35;
+}
+
+#help {
+  position: absolute;
+  bottom: 12px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+  color: #d3e2ed;
+  z-index: 2;
+}
+
+#loading {
+  position: absolute;
+  inset: 0;
+  background: #101923;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+  font-size: 20px;
+}
+
+@media (max-width: 650px) {
+  #topbar {
+    padding: 13px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
+  .line {
+    font-size: 9px;
+  }
+
+  #hud {
+    top: 65px;
+    left: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+
+  .hud-card {
+    min-width: 0;
+    flex: 1;
+    padding: 9px 7px;
+  }
+
+  .hud-card small {
+    font-size: 8px;
+  }
+
+  .hud-card div {
+    font-size: 22px;
+  }
+
+  .hud-card strong {
+    font-size: 10px;
+  }
+
+  #message {
+    top: 145px;
+    font-size: 10px;
+    max-width: 90%;
+    white-space: normal;
+  }
+
+  #bottom {
+    bottom: 42px;
+    width: 96%;
+    gap: 6px;
+  }
+
+  button {
+    padding: 14px 8px;
+    font-size: 10px;
+    flex: 1;
+  }
+
+  #help {
+    font-size: 9px;
+    padding: 0 5px;
+  }
+}
