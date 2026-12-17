@@ -1095,6 +1095,7 @@ function updateDriving(delta) {
   updateStations();
 }
 updatePassengers(delta);
+updateTrainDoors(delta);
 // ---------- ANIMATION ----------
 
 const clock = new THREE.Clock();
