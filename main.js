@@ -117,6 +117,93 @@ createTrack();
 // ---------- TALENT 2 ----------
 
 const train = new THREE.Group();
+
+// PHASE 4: BEWEGLICHE ZUGTUEREN
+const trainDoors = [];
+
+function createTrainDoors() {
+  const doorMaterial = new THREE.MeshStandardMaterial({
+    color: 0x252b32,
+    metalness: 0.45,
+    roughness: 0.35
+  });
+
+  const glassMaterial = new THREE.MeshStandardMaterial({
+    color: 0x142d42,
+    metalness: 0.25,
+    roughness: 0.2
+  });
+
+  // Türen auf beiden Seiten des Zuges
+  for (const side of [-1, 1]) {
+    for (const z of [-5.5, -2.7, 2.7, 5.5]) {
+      const door = new THREE.Group();
+
+      const panel1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 2.1, 0.65),
+        doorMaterial
+      );
+
+      const panel2 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 2.1, 0.65),
+        doorMaterial
+      );
+
+      panel1.position.z = -0.34;
+      panel2.position.z = 0.34;
+
+      door.add(panel1, panel2);
+
+      const window1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.025, 0.8, 0.42),
+        glassMaterial
+      );
+
+      const window2 = window1.clone();
+
+      window1.position.set(side * 0.04, 0.35, -0.34);
+      window2.position.set(side * 0.04, 0.35, 0.34);
+
+      door.add(window1, window2);
+
+      door.position.set(side * 1.65, 1.45, z);
+      train.add(door);
+
+      trainDoors.push({
+        group: door,
+        side,
+        closed: 0
+      });
+    }
+  }
+}
+
+createTrainDoors();
+
+let doorsOpen = false;
+let doorAnimation = 0;
+
+function updateTrainDoors(delta) {
+  const shouldOpen = speed < 0.5;
+
+  doorsOpen = shouldOpen;
+
+  const target = shouldOpen ? 1 : 0;
+  doorAnimation = THREE.MathUtils.damp(
+    doorAnimation,
+    target,
+    2.5,
+    delta
+  );
+
+  for (const door of trainDoors) {
+    const distance = doorAnimation * 0.42;
+
+    door.group.children[0].position.z = -0.34 - distance;
+    door.group.children[1].position.z = 0.34 + distance;
+  }
+}
+
 scene.add(train);
 
 function createTrain() {
